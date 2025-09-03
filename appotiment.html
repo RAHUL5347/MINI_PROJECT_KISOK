@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Symptom Selector</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f9fafb;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 700px;
+            margin: 30px auto;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            font-size: 2.25rem;
+            margin-bottom: 20px;
+        }
+        .symptom-category {
+            margin-bottom: 25px;
+        }
+        .symptom-category h3 {
+            color: #333;
+            font-size: 1.25rem;
+            margin-bottom: 10px;
+        }
+        .form-group button {
+            width: 100%;
+            padding: 14px;
+            background-color: #1D4ED8;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1.125rem;
+            cursor: pointer;
+        }
+        .mic-button {
+            background-color: #34D399;
+            border-radius: 50%;
+            padding: 15px;
+            font-size: 2rem;
+            cursor: pointer;
+            color: white;
+            width: 70px;
+            height: 70px;
+            margin: 20px auto;
+            display: block;
+        }
+        .mic-button.listening {
+            background-color: #F59E0B;
+        }
+        #voiceStatus {
+            text-align: center;
+            color: #6B7280;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Select Your Symptoms</h1>
+        <form id="symptomForm">
+            <div id="symptomCategories"></div>
+            <div class="form-group">
+                <button type="button" onclick="submitSymptoms()">Next</button>
+            </div>
+        </form>
+        <button type="button" class="mic-button" id="micButton" onclick="startVoiceRecognition()">🎙️</button>
+        <p id="voiceStatus">Press the microphone to start voice recognition</p>
+    </div>
+
+    <script>
+        const symptomCategories = [
+            {
+                name: "Common Symptoms",
+                symptoms: ["Fever", "Cough", "Sore Throat", "Headache"]
+            },
+            {
+                name: "Fatigue and Body Pain",
+                symptoms: ["Tiredness", "Body Aches", "Chills"]
+            },
+            {
+                name: "Breathing and Other Symptoms",
+                symptoms: ["Shortness of Breath", "Loss of Smell", "Nausea"]
+            },
+            {
+                name: "Additional Symptoms",
+                symptoms: ["Dizziness", "Rash", "Vomiting"]
+            }
+        ];
+
+        function generateSymptomCategories() {
+            const container = document.getElementById("symptomCategories");
+
+            symptomCategories.forEach(category => {
+                const categoryDiv = document.createElement("div");
+                categoryDiv.classList.add("symptom-category");
+
+                const categoryTitle = document.createElement("h3");
+                categoryTitle.textContent = category.name;
+                categoryDiv.appendChild(categoryTitle);
+
+                category.symptoms.forEach(symptom => {
+                    const label = document.createElement("label");
+                    const input = document.createElement("input");
+                    input.type = "checkbox";
+                    input.value = symptom;
+
+                    label.appendChild(input);
+                    label.appendChild(document.createTextNode(` ${symptom}`));
+                    categoryDiv.appendChild(label);
+                });
+
+                container.appendChild(categoryDiv);
+            });
+        }
+
+        async function getRecentUserId() {
+            try {
+                const response = await fetch('http://127.0.0.1:3019/api/get-recent-user-id');
+                const data = await response.json();
+
+                if (!response.ok || !data.recentUserId) {
+                    throw new Error('No recent user found!');
+                }
+
+                return data.recentUserId;
+            } catch (error) {
+                console.error(error.message);
+                alert('An error occurred while fetching the recent user ID.');
+                return null;
+            }
+        }
+
+        async function submitSymptoms() {
+            const selectedSymptoms = [];
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]:checked');
+
+            checkboxes.forEach(checkbox => {
+                selectedSymptoms.push(checkbox.value);
+            });
+
+            if (selectedSymptoms.length === 0) {
+                alert("Please select at least one symptom.");
+                return;
+            }
+
+            const userId = await getRecentUserId();
+            if (!userId) return;
+
+            try {
+                const response = await fetch('http://localhost:3019/api/save-symptoms', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, symptoms: selectedSymptoms })
+                });
+
+                if (response.ok) {
+                    alert('Symptoms successfully saved!');
+                    window.location.href = 'doctor.html';
+                } else {
+                    throw new Error('Failed to save symptoms.');
+                }
+            } catch (error) {
+                console.error(error.message);
+                alert('An error occurred while saving symptoms.');
+            }
+        }
+
+        function startVoiceRecognition() {
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            const micButton = document.getElementById("micButton");
+            micButton.classList.add("listening");
+            document.getElementById("voiceStatus").textContent = "Listening...";
+
+            recognition.start();
+
+            recognition.onresult = event => {
+                const transcript = event.results[0][0].transcript.toLowerCase();
+                document.getElementById("voiceStatus").textContent = `Recognized: ${transcript}`;
+                selectSymptomsFromVoice(transcript);
+            };
+
+            recognition.onerror = () => {
+                document.getElementById("voiceStatus").textContent = "Error recognizing voice.";
+                micButton.classList.remove("listening");
+            };
+
+            recognition.onend = () => {
+                micButton.classList.remove("listening");
+            };
+        }
+
+        function selectSymptomsFromVoice(transcript) {
+            symptomCategories.forEach(category => {
+                category.symptoms.forEach(symptom => {
+                    if (transcript.includes(symptom.toLowerCase())) {
+                        const checkbox = document.querySelector(`input[value="${symptom}"]`);
+                        if (checkbox) checkbox.checked = true;
+                    }
+                });
+            });
+        }
+
+        window.onload = generateSymptomCategories;
+    </script>
+</body>
+</html>

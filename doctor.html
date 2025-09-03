@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Details</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f9fafb;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 50px auto;
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+        }
+        .doctor-info {
+            padding: 15px;
+            border-left: 5px solid #4caf50;
+            background: #e8f5e9;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        .redirect {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .redirect button {
+            padding: 10px 20px;
+            font-size: 16px;
+            color: white;
+            background-color: #4caf50;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .redirect button:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Doctor Details</h1>
+        <div id="doctorInfo"></div>
+        <div class="redirect">
+            <button onclick="redirectToNextPage()">Proceed</button>
+        </div>
+    </div>
+
+    <script>
+//         async function fetchDoctorDetails() {
+//     const doctorInfoContainer = document.getElementById("doctorInfo");
+
+//     try {
+//         // Fetch recent user ID
+//         const userId = await getRecentUserId();
+//         if (!userId) throw new Error("User ID not found!");
+
+//         const response = await fetch(`http://localhost:3019/api/get-doctor-details?userId=${userId}`);
+//         const doctorData = await response.json();
+
+//         if (!response.ok || !doctorData || doctorData.length === 0) {
+//             throw new Error("No doctor details found.");
+//         }
+
+//         // Display doctor details dynamically
+//         doctorData.forEach(({ name, location }) => {
+//             const infoDiv = document.createElement("div");
+//             infoDiv.classList.add("doctor-info");
+//             infoDiv.innerHTML = `<strong>${name}</strong><br>Location: ${location}`;
+//             doctorInfoContainer.appendChild(infoDiv);
+//         });
+//     } catch (error) {
+//         console.error(error.message);
+//         doctorInfoContainer.innerHTML = "<p>Unable to fetch doctor details. Please try again later.</p>";
+//     }
+// }
+
+async function fetchDoctorDetails() {
+    const doctorInfoContainer = document.getElementById("doctorInfo");
+
+    try {
+        const userId = await getRecentUserId();
+        if (!userId) throw new Error("User ID not found!");
+
+        const response = await fetch(`http://localhost:3019/api/get-doctor-details?userId=${userId}`);
+        const data = await response.json();
+
+        // Clear previous content
+        doctorInfoContainer.innerHTML = "";
+
+        if (!response.ok || !data.doctors || data.doctors.length === 0) {
+            throw new Error(data.message || "No doctor details found.");
+        }
+
+        // Display doctor details dynamically
+        data.doctors.forEach(({ name, specialization, availability, contact, roomNumber }) => {
+            const infoDiv = document.createElement("div");
+            infoDiv.classList.add("doctor-info");
+            infoDiv.innerHTML = `
+                <strong>${name}</strong><br>
+                Specialization: ${specialization}<br>
+                Availability: ${availability}<br>
+                Contact: ${contact}<br>
+                Room Number: ${roomNumber}
+            `;
+            doctorInfoContainer.appendChild(infoDiv);
+        });
+    } catch (error) {
+        console.error(error.message);
+        doctorInfoContainer.innerHTML = `
+            <div class="doctor-info">
+                <p>No matching doctors found for your symptoms. Please consult a general physician for further guidance.</p>
+            </div>
+        `;
+    }
+}
+
+
+        async function getRecentUserId() {
+            try {
+                const response = await fetch('http://127.0.0.1:3019/api/get-recent-user-id');
+                const data = await response.json();
+
+                if (!response.ok || !data.recentUserId) {
+                    throw new Error('No recent user found!');
+                }
+
+                return data.recentUserId;
+            } catch (error) {
+                console.error(error.message);
+                alert('An error occurred while fetching the recent user ID.');
+                return null;
+            }
+        }
+
+        function redirectToNextPage() {
+            window.location.href = "print.html"; // Redirects to the next page
+        }
+
+        // Fetch doctor details on page load
+        window.onload = fetchDoctorDetails;
+    </script>
+</body>
+</html>

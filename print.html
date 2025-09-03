@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Details</title>
+    <style>
+         body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f7fc;
+        }
+
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+            width: 80%;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        .details {
+            margin-bottom: 20px;
+        }
+
+        .details h3 {
+            color: #555;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .next-page {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .next-page button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .next-page button:hover {
+            background-color: #0056b3;
+        }
+
+        ul li {
+            margin: 5px 0;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .actions {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .actions button {
+            padding: 10px 20px;
+            margin: 5px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .actions .print {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .actions .email {
+            background-color: #2196F3;
+            color: white;
+        }
+
+        .actions .sms {
+            background-color: #FF5722;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>User Details</h1>
+        <div class="details">
+            <h3>Patient Details</h3>
+            <ul id="detailsList"></ul>
+        </div>
+        <div class="details">
+            <h3>Symptoms</h3>
+            <ul id="symptomList"></ul>
+        </div>
+        <div class="actions">
+            <button class="print" onclick="window.print()">Print Receipt</button>
+            <button class="email" onclick="sendEmail()">Send via Email</button>
+            <button class="sms" onclick="sendSMS()">Send via SMS</button>
+        </div>
+
+        <div class="next-page">
+            <button id="nextPageButton" disabled>Next</button>
+        </div>
+    </div>
+
+    <script>
+        // Function to fetch user details and symptoms
+        function fetchUserData(userId) {
+            const detailsList = document.getElementById('detailsList');
+            const symptomList = document.getElementById('symptomList');
+            const nextPageButton = document.getElementById('nextPageButton');
+
+            // Fetch user details
+            fetch(`http://localhost:3019/api/get-scanned-data/${userId}`)
+                .then(response => response.json())
+                .then(data => {
+                    const userData = data.userData;
+
+                    detailsList.innerHTML = `
+                        <li>Name: ${userData.name}</li>
+                        <li>USN: ${userData.usn}</li>
+                        <li>Branch: ${userData.branch}</li>
+                        <li>DOB: ${userData.dob || 'N/A'}</li>
+                        <li>Passout Year: ${userData.passout || 'N/A'}</li>
+                        <li>Mobile No: ${userData.mobile_no}</li>
+                    `;
+                    
+                    // Enable "Next" button after loading user data
+                    nextPageButton.disabled = false;
+                })
+                .catch(err => console.error('Error fetching user details:', err));
+
+            // Fetch symptoms
+            fetch(`http://localhost:3019/api/get-symptoms/${userId}`)
+                .then(response => response.json())
+                .then(symptomData => {
+                    symptomData.symptomData.symptoms.forEach(symptom => {
+                        const li = document.createElement('li');
+                        li.textContent = symptom;
+                        symptomList.appendChild(li);
+                    });
+                })
+                .catch(err => console.error('Error fetching symptoms:', err));
+        }
+
+        // Simulate QR code scanner fetching User ID
+        // const qrCodeData = prompt("Scan QR Code to fetch User ID:"); // Replace with QR scanner output
+        // if (qrCodeData) {
+        //     console.log('QR Code Data:', qrCodeData); // Log the scanned data
+        //     fetchUserData(qrCodeData);
+        // } else {
+        //     alert('QR Code data is missing!');
+        // }
+
+        function sendEmail() {
+            fetch('http://localhost:3019/api/send-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userData, symptoms })
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert('Email sent successfully!');
+                console.log(data);
+            })
+            .catch(error => {
+                alert('Error sending email!');
+                console.error(error);
+            });
+        }
+
+        function sendSMS() {
+            fetch('http://localhost:3019/api/send-sms', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    mobile_no: userData.mobile_no,
+                    message: `Dear ${userData.name}, we have recorded your symptoms: ${symptoms.join(', ')}.`
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert('SMS sent successfully!');
+                console.log(data);
+            })
+            .catch(error => {
+                alert('Error sending SMS!');
+                console.error(error);
+            });
+        }
+
+        const qrCodeData = prompt("Scan QR Code to fetch User ID:"); // Replace with QR scanner output
+        if (qrCodeData) {
+            console.log('QR Code Data:', qrCodeData); // Log the scanned data
+            fetchUserData(qrCodeData);
+        } else {
+            alert('QR Code data is missing!');
+        }
+
+        function speakThankYouMessage() {
+            const message = "ಧನ್ಯವಾದಗಳು, ನಿಮ್ಮ ಮಾಹಿತಿಯನ್ನು ಸ್ವೀಕರಿಸಲಾಗಿದೆ!"; // "Thank you, your information has been received!"
+            const speech = new SpeechSynthesisUtterance(message);
+            speech.lang = "kn-IN"; // Kannada language
+            speech.pitch = 1;
+            speech.rate = 1;
+
+            // Speak the message
+            window.speechSynthesis.speak(speech);
+        }
+        
+        
+
+        // Redirect to the next page when the button is clicked
+        document.getElementById('nextPageButton').addEventListener('click', () => {
+            window.location.href = 'sending.html'; // Replace with your next page URL
+        });
+    </script>
+</body>
+</html>

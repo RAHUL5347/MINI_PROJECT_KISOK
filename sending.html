@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ಧನ್ಯವಾದಗಳು (Thank You)</title>
+    <style>
+       body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f4f7;
+            color: #333;
+        }
+
+        .container {
+            background-color: white;
+            padding: 30px;
+            margin: 50px auto;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 600px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: #4CAF50;
+        }
+
+        .thank-you-message {
+            margin-top: 20px;
+            font-size: 1.25rem;
+            color: #4CAF50;
+        }
+
+        .english-message {
+            margin-top: 20px;
+            font-size: 1.25rem;
+            color: #2196F3;
+        }
+
+        .next-page {
+            margin-top: 30px;
+        }
+
+        .next-page button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            display: none;
+        }
+
+        .next-page button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>ಧನ್ಯವಾದಗಳು!</h1>
+        <div class="thank-you-message" id="thankYouMessage">
+            ಧನ್ಯವಾದಗಳು, ನಮ್ಮ ಸಾಫ್ಟ್‌ವೇರ್ ಅನ್ನು ಬಳಸಿದಕ್ಕಾಗಿ ನಿಮ್ಮಿಗೆ ಧನ್ಯವಾದಗಳು!
+        </div>
+
+        <div class="english-message" id="englishMessage">
+            Thank you, for using our software!
+        </div>
+
+        <div class="next-page">
+            <button id="nextPageButton">ಮುಂದೆ</button>
+        </div>
+    </div>
+
+    <script>
+        // Function to speak both Kannada and English thank you message
+        function speakThankYouMessage() {
+            // Kannada message
+            const kannadaMessage = "ಧನ್ಯವಾದಗಳು, ನಮ್ಮ ಸಾಫ್ಟ್‌ವೇರ್ ಅನ್ನು ಬಳಸಿದಕ್ಕಾಗಿ ನಿಮ್ಮಿಗೆ ಧನ್ಯವಾದಗಳು!";
+            const speechKannada = new SpeechSynthesisUtterance(kannadaMessage);
+            speechKannada.lang = "kn-IN"; // Kannada language
+            speechKannada.pitch = 1;
+            speechKannada.rate = 1;
+
+            // English message
+            const englishMessage = "Thank you, for using our software!";
+            const speechEnglish = new SpeechSynthesisUtterance(englishMessage);
+            speechEnglish.lang = "en-US"; // English language
+            speechEnglish.pitch = 1;
+            speechEnglish.rate = 1;
+
+            // Speak the Kannada message first
+            window.speechSynthesis.speak(speechKannada);
+
+            // After the Kannada message is spoken, speak the English message
+            speechKannada.onend = function() {
+                window.speechSynthesis.speak(speechEnglish);
+            };
+
+            // After the English message is spoken, hide the button to indicate the end of the flow
+            speechEnglish.onend = function() {
+                document.getElementById('nextPageButton').style.display = "none"; // Hide the button
+            };
+        }
+
+        // Fetch user data when the page loads
+        window.onload = function() {
+            document.getElementById('thankYouMessage').textContent = "ಧನ್ಯವಾದಗಳು, ನಮ್ಮ ಸಾಫ್ಟ್‌ವೇರ್ ಅನ್ನು ಬಳಸಿದಕ್ಕಾಗಿ ನಿಮ್ಮಿಗೆ ಧನ್ಯವಾದಗಳು!";
+            document.getElementById('englishMessage').textContent = "Thank you, for using our software!";
+            
+            speakThankYouMessage();
+        };
+    </script>
+
+</body>
+</html>
